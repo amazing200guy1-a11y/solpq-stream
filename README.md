@@ -6,7 +6,8 @@ Keep a small daily spending limit (`0.25 SOL/day`) on your normal wallet for eve
 
 - **Live Deployment:** https://solpq-stream.onrender.com
 - **Source Code:** https://github.com/amazing200guy1-a11y/solpq-stream
-- **Program ID (Devnet Target):** `SPQStrm111111111111111111111111111111111111` ([programs/solpq_verifier](file:///C:/hackathons/solpq-stream/programs/solpq_verifier/src/lib.rs))
+- **Program ID (Live on Solana Devnet):** [`DCmoqSQ17fDWKcnDYuG4VzLmhJrm2ySayuFqJBeQr2LE`](https://explorer.solana.com/address/DCmoqSQ17fDWKcnDYuG4VzLmhJrm2ySayuFqJBeQr2LE?cluster=devnet) ([programs/solpq_verifier](file:///C:/hackathons/solpq-stream/programs/solpq_verifier/src/lib.rs))
+- **Devnet Deploy TX (sBPFv3 / SIMD-0500):** [`51yxSRdA...nSp5Xj`](https://explorer.solana.com/tx/51yxSRdAgy1h9EoA18DwG5oTeTWZMfEagMyWS4a12dMjaZhGn3U4yo6KyNVn4dksgysRoAbksdMfSFvnYdnSp5Xj?cluster=devnet)
 - **Built For:** Solana Quantum Hackathon (Dec 9–16, 2026) · *Wallets, Accounts & Recovery Migration*
 - **Videos:** *Pitch Video (60–90s)* · *Technical Walkthrough & Live Demo (2m)* *(to be linked with live Devnet Explorer TXs)*
 
@@ -95,7 +96,7 @@ flowchart TD
 
 ---
 
-## Local Verification & Solana Playground Deployment
+## Local Verification & Devnet Deployment (sBPFv3 / SIMD-0500)
 
 ```powershell
 pip install -r requirements.txt
@@ -103,7 +104,9 @@ python -m pytest -v
 uvicorn backend.main:app --host 127.0.0.1 --port 8020
 ```
 
-To deploy `solpq_verifier` on Devnet via [Solana Playground](https://playground.solana.com/):
-1. Create an **Anchor (Rust)** workspace and copy [wots_math.rs](file:///C:/hackathons/solpq-stream/programs/solpq_verifier/src/wots_math.rs) + [lib.rs](file:///C:/hackathons/solpq-stream/programs/solpq_verifier/src/lib.rs) into `src/`.
-2. Click **Build**, ensure Devnet SOL (`solana airdrop 2`), and click **Deploy**.
-3. Set `SOLPQ_PROGRAM_ID` to your deployed Devnet address.
+To rebuild and deploy `solpq_verifier` to Solana Devnet (compiled for `sBPFv3` per `SIMD-0500`):
+```bash
+cargo-build-sbf --manifest-path programs/solpq_verifier/Cargo.toml --arch v3 --sbf-out-dir target/deploy
+solana program deploy target/deploy/solpq_verifier.so --program-id target/deploy/solpq_verifier-keypair.json --url devnet
+```
+Deployed Devnet Program ID: `DCmoqSQ17fDWKcnDYuG4VzLmhJrm2ySayuFqJBeQr2LE` ([Solana Explorer](https://explorer.solana.com/address/DCmoqSQ17fDWKcnDYuG4VzLmhJrm2ySayuFqJBeQr2LE?cluster=devnet)).

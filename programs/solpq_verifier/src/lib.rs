@@ -7,7 +7,7 @@ use wots_math::{
     wots_lengths,
 };
 
-declare_id!("SPQStrm111111111111111111111111111111111111");
+declare_id!("DCmoqSQ17fDWKcnDYuG4VzLmhJrm2ySayuFqJBeQr2LE");
 
 #[program]
 pub mod solpq_verifier {
@@ -52,7 +52,7 @@ pub mod solpq_verifier {
 
         if deposit_lamports > 0 {
             let cpi_ctx = CpiContext::new(
-                ctx.accounts.system_program.key(),
+                ctx.accounts.system_program.to_account_info(),
                 system_program::Transfer {
                     from: ctx.accounts.owner.to_account_info(),
                     to: ctx.accounts.vault_sol.to_account_info(),
@@ -206,7 +206,7 @@ pub mod solpq_verifier {
             ];
             let signer_slice = &[signer_seeds];
             let cpi_ctx = CpiContext::new_with_signer(
-                ctx.accounts.system_program.key(),
+                ctx.accounts.system_program.to_account_info(),
                 system_program::Transfer {
                     from: ctx.accounts.vault_sol.to_account_info(),
                     to: ctx.accounts.recipient.to_account_info(),
@@ -254,7 +254,7 @@ pub mod solpq_verifier {
             ];
             let signer_slice = &[signer_seeds];
             let cpi_ctx = CpiContext::new_with_signer(
-                ctx.accounts.system_program.key(),
+                ctx.accounts.system_program.to_account_info(),
                 system_program::Transfer {
                     from: ctx.accounts.vault_sol.to_account_info(),
                     to: ctx.accounts.recipient.to_account_info(),

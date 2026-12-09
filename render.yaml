@@ -6,4 +6,4 @@ services:
     healthCheckPath: /api/health
     envVars:
       - key: SOLPQ_PROGRAM_ID
-        value: SPQStrm111111111111111111111111111111111111
+        value: DCmoqSQ17fDWKcnDYuG4VzLmhJrm2ySayuFqJBeQr2LE

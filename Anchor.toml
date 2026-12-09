@@ -6,7 +6,7 @@ resolution = true
 skip-lint = false
 
 [programs.devnet]
-solpq_verifier = "SPQStrm111111111111111111111111111111111111"
+solpq_verifier = "DCmoqSQ17fDWKcnDYuG4VzLmhJrm2ySayuFqJBeQr2LE"
 
 [registry]
 url = "https://api.apr.dev"

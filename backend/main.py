@@ -32,7 +32,7 @@ from backend.wots_engine import (
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_HTML = ROOT_DIR / "frontend" / "index.html"
-PROGRAM_ID = os.getenv("SOLPQ_PROGRAM_ID", "SPQStrm111111111111111111111111111111111111")
+PROGRAM_ID = os.getenv("SOLPQ_PROGRAM_ID", "DCmoqSQ17fDWKcnDYuG4VzLmhJrm2ySayuFqJBeQr2LE")
 
 app = FastAPI(
     title="SolPQ-Stream API",
