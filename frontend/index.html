@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolPQ-Stream · Quantum Backup & Recovery Vault for Solana</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #04070D;
+      --bg-top: #232C3B;
+      --bg-mid: #171E2A;
+      --bg-base: #0F131C;
+      --bg-tray: #0E131D;
+      --border: rgba(200, 220, 240, 0.12);
+      --border-strong: rgba(200, 220, 240, 0.28);
+      --text: #F8FAFC;
+      --slate: #94A3B8;
+      --muted: #64748B;
+      --ok: #34D399;
+      --warn: #F87171;
+      --sans: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      background-image:
+        radial-gradient(circle at 50% -10%, rgba(35, 44, 59, 0.55), transparent 70%),
+        linear-gradient(rgba(200, 220, 240, 0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200, 220, 240, 0.015) 1px, transparent 1px);
+      background-size: 100% 100%, 48px 48px, 48px 48px;
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+    }
+    .container { max-width: 1220px; margin: 0 auto; padding: 26px 22px 60px; }
+    .card {
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-base) 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      padding: 20px;
+    }
+    .tray {
+      background: var(--bg-tray);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 18px; margin-bottom: 20px; border-bottom: 1px solid var(--border);
+      flex-wrap: wrap; gap: 12px;
+    }
+    .title { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+    .sub { font-size: 13.5px; color: var(--slate); margin-top: 2px; }
+    .pill {
+      font-family: var(--mono); font-size: 11px; color: #D8E8F8;
+      background: #1E2838; border: 1px solid var(--border-strong);
+      border-radius: 999px; padding: 6px 12px; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; margin-bottom: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+    .label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--slate); margin-bottom: 8px; display: block; }
+    input[type="text"] {
+      width: 100%; background: var(--bg-tray); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; font-family: var(--sans); font-size: 14px; outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--border-strong); }
+    .seg { display: flex; gap: 8px; margin: 12px 0 16px; flex-wrap: wrap; }
+    .seg-btn {
+      flex: 1; min-width: 110px; background: var(--bg-tray); color: var(--slate);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+      font-family: var(--sans); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .seg-btn.active { background: #232F44; color: var(--text); border-color: var(--border-strong); }
+    .btn-primary {
+      width: 100%; background: linear-gradient(180deg, #F8FAFC 0%, #CBD5E1 100%);
+      color: #0F172A; font-weight: 800; font-size: 14px; border: none; border-radius: 12px;
+      padding: 14px 18px; cursor: pointer;
+    }
+    .btn-primary:hover { filter: brightness(1.04); }
+    .ok { color: var(--ok); }
+    .warn { color: var(--warn); }
+    .chunk-item {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+      background: rgba(15, 19, 28, 0.9); margin-top: 10px; font-size: 13px;
+    }
+    .chunk-head { display: flex; justify-content: space-between; margin-bottom: 4px; color: var(--text); font-weight: 700; gap: 8px; flex-wrap: wrap; }
+    .pareto-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--bg-tray); }
+    .pareto-card.best { border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.05); }
+    .qr-wrap {
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      background: rgba(15, 19, 28, 0.95); border: 1px solid var(--border-strong);
+      border-radius: 14px; padding: 14px; margin-bottom: 12px;
+    }
+    .qr-box {
+      background: #FFFFFF; padding: 10px; border-radius: 10px;
+      min-width: 140px; min-height: 140px; display: flex; align-items: center; justify-content: center;
+    }
+    code { font-family: var(--mono); font-size: 11.5px; color: #CBD5E1; overflow-wrap: anywhere; }
+    details summary { cursor: pointer; font-family: var(--mono); font-size: 11px; color: var(--slate); text-transform: uppercase; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="title">SolPQ-Stream</div>
+        <div class="sub">Quantum-Safe Backup QR & Recovery Vault for Solana · Ready for March 31, 2027</div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <span class="pill">ANCHOR DEVNET · NIST WOTS+</span>
+        <span class="pill">FITS 1,232-BYTE SOLANA LIMIT</span>
+      </div>
+    </header>
+
+    <!-- Plain-English Hero Cards -->
+    <div class="grid-2">
+      <div class="card">
+        <span class="label">Why Normal Solana Wallets Are Exposed</span>
+        <p style="font-size:15px; font-weight:700; margin-bottom:6px;" class="warn">1 Quantum Attack Can Drain Exposed Wallets in 1 Second</p>
+        <p style="font-size:13.5px; color:var(--slate);">
+          Any wallet that ever sent a transaction already left its classical key visible on Solana. Future quantum computers can crack it — and real quantum signatures (`2,464B`) are too big to fit in one Solana transaction (`1,232B` limit).
+        </p>
+      </div>
+      <div class="card">
+        <span class="label">How SolPQ-Stream Protects You</span>
+        <p style="font-size:15px; font-weight:700; margin-bottom:6px;" class="ok">Printable Quantum Backup QR + Automatic 3-Packet Recovery</p>
+        <p style="font-size:13.5px; color:var(--slate);">
+          You keep a small daily spending limit on your normal phone, lock your big savings behind a <strong>Quantum Backup QR</strong>, and our C++17 + Rust engine slices the huge signature into <strong>3 tiny packets</strong> automatically in one click.
+        </p>
+      </div>
+    </div>
+
+    <!-- Step 1 & Step 3 in Plain English -->
+    <div class="grid-2">
+      <div class="card">
+        <span class="label">Step 1 · Check Any Solana Wallet</span>
+        <input id="scanAddrInput" type="text" value="Fg1fKEPgxMy3J4FKJ3m7NjHRbeuBY3JhUtxadZoWbiee" />
+        <button class="btn-primary" style="margin-top:12px;" onclick="scanExposure()">Check Quantum Risk Now</button>
+        <div id="scanResult" class="tray" style="margin-top:12px; font-size:13px; color:var(--slate);">
+          Paste any Solana wallet address to check live Devnet RPC whether its classical key is already exposed on-chain.
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="label">Step 3 · Daily Spending Protection (Like a Bank Card Limit)</span>
+        <p style="font-size:13px; color:var(--slate); margin-bottom:10px;">
+          Everyday spending up to <strong>0.25 SOL/day</strong> stays fast in 1 tap. Any suspicious big withdrawal is automatically blocked until your <strong>Quantum Backup QR</strong> unlocks it.
+        </p>
+        <div class="seg">
+          <button class="seg-btn active" onclick="testHybridSpend(0.25, 0.05, 0.05, false, this)">Buy Coffee (0.05 SOL)</button>
+          <button class="seg-btn" onclick="testHybridSpend(0.25, 0.05, 2.50, false, this)">Big Drain (2.50 SOL)</button>
+          <button class="seg-btn" onclick="testHybridSpend(0.25, 0.05, 0.05, true, this)">Emergency Freeze</button>
+          <button class="seg-btn" onclick="testHybridSpend(0.0, 0.0, 0.01, false, this)">Quantum Bunker (0.00 SOL Cap)</button>
+        </div>
+        <div id="hybridResult" class="tray" style="font-size:13px; color:var(--slate);">
+          Click a test button above to see the on-chain safety rule in action.
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Backup QR Code + 1-Click Recovery -->
+    <div class="grid-2">
+      <div class="card">
+        <span class="label">Step 2 · Create Quantum Backup QR & Recover SOL</span>
+        <span class="label" style="margin-top:10px;">Recovery Instruction</span>
+        <input id="intentInput" type="text" value="Recover 2.50 SOL to cold quantum-safe vault" />
+
+        <span class="label" style="margin-top:14px;">Speed & Packet Mode</span>
+        <div class="seg">
+          <button class="seg-btn" data-w="4" onclick="pickW(4, this)">Safe Mode (6 Packets)</button>
+          <button class="seg-btn active" data-w="16" onclick="pickW(16, this)">Fast Optimal (3 Packets)</button>
+          <button class="seg-btn" data-w="256" onclick="pickW(256, this)">Heavy Compute (5 Packets)</button>
+        </div>
+
+        <button class="btn-primary" onclick="runStream()">Generate Quantum Backup QR & Unlock Funds</button>
+      </div>
+
+      <div class="card">
+        <span class="label">Live Quantum Backup QR & 3-Packet Verification</span>
+        <div id="streamResult" class="tray" style="color:var(--slate); font-size:13px;">
+          Click <strong>Generate Quantum Backup QR &amp; Unlock Funds</strong> to create your scannable recovery QR card and watch Solana verify all 3 small packets cleanly.
+        </div>
+      </div>
+    </div>
+
+    <!-- Technical Section for Auditors (Judges) -->
+    <div class="card">
+      <span class="label">For Technical Auditors · C++17 Pareto Optimizer &amp; ALT Proof (h=10)</span>
+      <div id="paretoGrid" class="grid-3"></div>
+      <div id="altBanner" class="tray" style="margin-top:12px; font-family:var(--mono); font-size:12px; color:#E2E8F0;"></div>
+      <div id="extremeBanner" class="tray" style="margin-top:10px; font-family:var(--mono); font-size:12px; color:#34D399;"></div>
+    </div>
+  </div>
+
+  <script>
+    let selectedW = 16;
+
+    function pickW(w, el) {
+      selectedW = w;
+      el.parentElement.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+      el.classList.add("active");
+    }
+
+    async function loadPareto() {
+      const res = await fetch("/api/pareto/solve?tree_height=10");
+      const data = await res.json();
+      const grid = document.getElementById("paretoGrid");
+      grid.innerHTML = data.candidates.map((c) => {
+        const isBest = c.w === data.optimal_w;
+        return `
+          <div class="pareto-card ${isBest ? "best" : ""}">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-family:var(--mono); font-size:14px;">w = ${c.w} ${isBest ? "★ PARETO OPTIMAL" : ""}</strong>
+              <span class="pill">${c.chunks_required} TXs</span>
+            </div>
+            <div style="font-family:var(--mono); font-size:12px; color:var(--slate); margin-top:8px;">
+              <div>Sig Size: <strong style="color:var(--text);">${c.sig_bytes} B</strong> (${c.total_chains} chains)</div>
+              <div>Chains / TX: <strong style="color:var(--text);">${c.chains_per_chunk}</strong></div>
+              <div>Worst TX CU: <strong style="color:${c.worst_chunk_cu > 120000 ? "#F87171" : "#34D399"};">${c.worst_chunk_cu.toLocaleString()} CU</strong></div>
+              <div>Cost J(w,c): <strong style="color:var(--text);">${c.pareto_cost_j}</strong></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      if (data.alt_comparison) {
+        document.getElementById("altBanner").textContent = "ALT vs. MTU PROOF: " + data.alt_comparison.verdict;
+      }
+      if (data.extreme_256pq_preview) {
+        const ex = data.extreme_256pq_preview;
+        document.getElementById("extremeBanner").textContent =
+          `100-YEAR EXTREME TIER (SHA-512 · 256-bit Grover Resistant): w*=${ex.w} scales to ${ex.sig_bytes}B across ${ex.chunks_required} sub-900B chunks (~${ex.worst_chunk_cu.toLocaleString()} CU/TX).`;
+      }
+    }
+
+    async function scanExposure() {
+      const box = document.getElementById("scanResult");
+      box.textContent = "Checking Solana Devnet RPC...";
+      const res = await fetch("/api/scanner/exposure", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ address: document.getElementById("scanAddrInput").value, cluster: "devnet" })
+      });
+      const s = await res.json();
+      box.innerHTML = `
+        <div><strong class="${s.pubkey_exposed_on_ledger ? "warn" : "ok"}">${s.pubkey_exposed_on_ledger ? "AT RISK · Classical Key Already Visible On-Chain" : "UNEXPOSED · Safe to Lock Backup QR Now"}</strong></div>
+        <div style="margin-top:4px; font-size:12.5px;">Observed TXs: ${s.recent_tx_observed ?? "N/A"} · Balance: ${s.balance_sol ?? "N/A"} SOL</div>
+        <div style="margin-top:4px;">Next Step: <strong style="color:var(--text);">${s.recommended_action || "Attach SolPQ-Stream Vault"}</strong></div>
+      `;
+    }
+
+    async function testHybridSpend(capSol, spentToday, reqSol, frozen, el) {
+      el.parentElement.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+      el.classList.add("active");
+      const box = document.getElementById("hybridResult");
+      const res = await fetch("/api/vault/evaluate-spend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ daily_cap_sol: capSol, spent_today_sol: spentToday, requested_spend_sol: reqSol, frozen_by_pq: frozen })
+      });
+      const d = await res.json();
+      const label = d.decision === "ALLOW"
+        ? "ALLOWED · Normal Fast Transfer"
+        : (d.reason_code === "PureQuantumBunkerMode"
+          ? "BUNKER MODE · 0.00 SOL Exposed to Classical Keys"
+          : (d.reason_code === "VaultFrozenByPostQuantum"
+            ? "BLOCKED · Vault Is Frozen"
+            : "BLOCKED · Exceeds Daily Limit (Quantum Backup Required)"));
+      box.innerHTML = `
+        <div><strong class="${d.decision === "ALLOW" ? "ok" : "warn"}">${label}</strong></div>
+        <div style="margin-top:6px; color:#E2E8F0;">${d.message}</div>
+        <details><summary>Inspect On-Chain Error Code</summary><code>${d.reason_code} (${d.tx_mode})</code></details>
+      `;
+    }
+
+    async function runStream() {
+      const box = document.getElementById("streamResult");
+      box.innerHTML = "Creating your Quantum Backup QR and verifying all 3 packets...";
+      const res = await fetch("/api/pq/sign-and-stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recovery_intent: document.getElementById("intentInput").value,
+          winternitz_w: selectedW,
+          tree_height: 4,
+          leaf_index: 0
+        })
+      });
+      const d = await res.json();
+      const trace = d.verification_trace;
+      const qrPayload = JSON.stringify({
+        protocol: "SolPQ-Stream",
+        root: d.merkle_root_hex.slice(0, 32),
+        leaf: d.leaf_index,
+        program: d.program_id,
+        digest: d.message_hash_hex.slice(0, 24)
+      });
+
+      const chunksHtml = trace.chunks.map((ch, idx) => `
+        <div class="chunk-item">
+          <div class="chunk-head">
+            <span>Packet ${idx + 1}/${trace.chunks.length} Verified (${ch.payload_bytes}B &lt; 1,232B Limit)</span>
+            <span class="ok">~${ch.estimated_cu.toLocaleString()} CU · OK</span>
+          </div>
+          <div style="color:var(--slate); font-size:12px;">Verified WOTS+ chains ${ch.start_chain}–${ch.start_chain + ch.chain_count - 1} (${ch.sha256_ops} SHA-256 steps)</div>
+        </div>
+      `).join("");
+
+      box.innerHTML = `
+        <div class="qr-wrap">
+          <div id="pqQrBox" class="qr-box"></div>
+          <div style="flex:1; min-width:190px;">
+            <strong class="${d.verified ? "ok" : "warn"}" style="font-size:15px;">
+              ${d.verified ? "QUANTUM BACKUP QR READY · FUNDS UNLOCKED" : "VERIFICATION FAILED"}
+            </strong>
+            <div style="font-size:12.5px; color:var(--slate); margin-top:4px;">
+              Scan or print this Backup QR Card. Leaf #${d.leaf_index} is locked &amp; burned after 1 use so nobody can replay it.
+            </div>
+            <div style="font-family:var(--mono); font-size:11px; color:#CBD5E1; margin-top:6px;">
+              Root Key: <code>${d.merkle_root_hex.slice(0, 28)}...</code>
+            </div>
+          </div>
+        </div>
+        ${chunksHtml}
+        <details>
+          <summary>Inspect Anchor Program &amp; Anti-Hijack Binding (Auditors)</summary>
+          <div style="margin-top:8px; font-size:12px; color:var(--slate);">
+            <div>Anti-Hijack Digest: <code>${d.anti_hijack_binding}</code></div>
+            <div>Finalize Borsh: ${d.finalize_instruction.raw_bytes_len}B · Rent Reclaim (<code>close_pq_stream</code>): ${d.close_instruction.raw_bytes_len}B · Program: <code>${d.program_id}</code></div>
+          </div>
+        </details>
+      `;
+
+      const qrEl = document.getElementById("pqQrBox");
+      if (window.QRCode) {
+        new QRCode(qrEl, { text: qrPayload, width: 120, height: 120, colorDark: "#0F172A", colorLight: "#FFFFFF" });
+      } else {
+        qrEl.innerHTML = `<span style="color:#0F172A; font-family:monospace; font-size:11px; text-align:center;">QR:${d.merkle_root_hex.slice(0,12)}</span>`;
+      }
+    }
+
+    loadPareto();
+  </script>
+</body>
+</html>

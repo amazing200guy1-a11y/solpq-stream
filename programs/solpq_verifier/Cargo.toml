@@ -1,0 +1,20 @@
+[package]
+name = "solpq_verifier"
+version = "0.1.0"
+description = "Post-Quantum WOTS+ Chunked State-Machine Verifier for Solana (bypasses 1,232-byte limit)"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "solpq_verifier"
+
+[features]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+cpi = []
+default = []
+idl-build = ["anchor-lang/idl-build"]
+
+[dependencies]
+anchor-lang = "0.30.1"
