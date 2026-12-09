@@ -19,6 +19,20 @@ Keep a small daily spending limit (`0.25 SOL/day`) on your normal wallet for eve
 
 ---
 
+## 5 Hidden Future Bottlenecks (And How SolPQ-Stream Solves Every One)
+
+Most teams only solve the first-order problem (*"sign with a post-quantum key"*). When you stress-test post-quantum migration on real Solana validators, **5 second-order bottlenecks** appear — SolPQ-Stream solves all 5:
+
+| # | Future Bottleneck | Why Naive Fixes Break | How SolPQ-Stream Solves It |
+| :--- | :--- | :--- | :--- |
+| **1** | **Transaction v1 (`4,096 B`) is still too small** | Even after Sept 2026 Transaction v1, **FIPS 205 `SLH-DSA-128s` (`7,856 B`)** and **256-bit Grover `WOTS+` (`9,024 B`)** exceed `4,096 B`, while legacy `v0` RPCs still enforce `1,232 B`. | **Dual-Limit Streaming:** Dynamically emits `3 TXs` (`v0`) or `1 TX` (`v1`) for `2,464 B`, and chunks `9,024 B` cleanly under both limits. |
+| **2** | **Shrinking bytes (`w=256`) blows Compute Units** | `w=256` shrinks a signature to `1,408 B`, but spikes hashing to **`163,725 CU` for just 7 chains/TX**, hitting Solana's `200,000 CU` ceiling and forcing `5 TXs`. | **C++17 Pareto Solver (`w* = 16`):** Proves `w* = 16` minimizes TX count (`3 TXs` in `v0`) at only **`45,150 CU`** per TX. |
+| **3** | **Grover's algorithm halves hash security** | A 128-bit `SHA-256` tree drops to ~64-bit collision / 128-bit preimage margins against large quantum attackers. | **Extreme Tier (`SHA-512`):** Built-in 256-bit Grover-safe mode (`9,024 B`) streaming in `11 TXs` (`v0`) or `3 TXs` (`v1`) at `45,150 CU`. |
+| **4** | **Daily UX vs. Stream Hijacking** | Requiring multi-TX PQ proofs for small daily transfers ruins UX; leaving multi-TX streams unbound invites front-running/hijacking. | **CRESCO Hybrid Guardrail + Domain Binding:** `0.25 SOL/day` cap (or `0.00 SOL` Bunker Mode) + `SOLPQ_RECOVER` & `recoverer == signer` PDA locks. |
+| **5** | **`SIMD-0500` disables legacy `sBPFv0/v1/v2` deploys** | Validators on Devnet/Mainnet reject older sBPF executables (`Detected sbpf_version required by the executable which are not enabled`). | **`sBPFv3` Native Deployment:** `solpq_verifier` is compiled with `--arch v3` (`Flags: 0x3`) and live on Devnet today. |
+
+---
+
 ## Measured Byte & Compute Table (Why `w* = 16` Wins)
 
 A normal Solana transaction caps packets at **1,232 bytes** and compute at **200,000 CU** per instruction. Using $w = 256$ looks smaller on paper (`1,408 B`), **but** saturates Solana’s CU limit (`max 7 chains/TX`), forcing **5 TXs**. Our C++17 solver ([solpq_optimizer.hpp](file:///C:/hackathons/solpq-stream/cpp_engine/solpq_optimizer.hpp)) proves **$w^* = 16$** strictly Pareto-optimal today — and cleanly scales to **256-bit Grover-safe (`SHA-512`)** for the extreme 100-year future:
