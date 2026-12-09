@@ -4,6 +4,8 @@
 
 Keep a small daily spending limit (`0.25 SOL/day`) on your normal wallet for everyday transfers, and lock your main savings behind a printable **Quantum Backup QR Code**. When you need to recover or move big funds, **SolPQ-Stream** automatically splits the huge post-quantum signature (`2,464 bytes`) into `3` small Solana transactions that fit inside Solana’s `1,232-byte` limit.
 
+- **Live Deployment:** https://solpq-stream.onrender.com
+- **Source Code:** https://github.com/amazing200guy1-a11y/solpq-stream
 - **Program ID (Devnet Target):** `SPQStrm111111111111111111111111111111111111` ([programs/solpq_verifier](file:///C:/hackathons/solpq-stream/programs/solpq_verifier/src/lib.rs))
 - **Built For:** Solana Quantum Hackathon (Dec 9–16, 2026) · *Wallets, Accounts & Recovery Migration*
 - **Videos:** *Pitch Video (60–90s)* · *Technical Walkthrough & Live Demo (2m)* *(to be linked with live Devnet Explorer TXs)*
