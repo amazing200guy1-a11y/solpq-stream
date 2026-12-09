@@ -1,10 +1,10 @@
 use anchor_lang::prelude::*;
-use anchor_lang::solana_program::hash::hashv;
 use anchor_lang::system_program;
 
 pub mod wots_math;
 use wots_math::{
-    base_w_digit, compute_merkle_root, fold_pk_accumulator, recover_wots_chain_end, wots_lengths,
+    base_w_digit, compute_merkle_root, fold_pk_accumulator, hashv, recover_wots_chain_end,
+    wots_lengths,
 };
 
 declare_id!("SPQStrm111111111111111111111111111111111111");
