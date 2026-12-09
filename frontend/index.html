@@ -126,7 +126,7 @@
         <span class="label">Why Normal Solana Wallets Are Exposed</span>
         <p style="font-size:15px; font-weight:700; margin-bottom:6px;" class="warn">1 Quantum Attack Can Drain Exposed Wallets in 1 Second</p>
         <p style="font-size:13.5px; color:var(--slate);">
-          Any wallet that ever sent a transaction already left its classical key visible on Solana. Future quantum computers can crack it — and real quantum signatures (`2,464B`) are too big to fit in one Solana transaction (`1,232B` limit).
+          Any wallet that ever sent a transaction already left its classical key visible on Solana. Future quantum computers can crack it — and real quantum signatures (2,464B) are too big to fit in one Solana transaction (1,232B limit).
         </p>
       </div>
       <div class="card">
@@ -197,6 +197,16 @@
       <div id="paretoGrid" class="grid-3"></div>
       <div id="altBanner" class="tray" style="margin-top:12px; font-family:var(--mono); font-size:12px; color:#E2E8F0;"></div>
       <div id="extremeBanner" class="tray" style="margin-top:10px; font-family:var(--mono); font-size:12px; color:#34D399;"></div>
+      <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <span class="label" style="margin:0;">Interrupted Stream Recovery · Unburned Leaf Safety</span>
+        <div class="seg" style="margin:0;">
+          <button class="seg-btn" onclick="simulateStalledStream()">Simulate Stalled Stream (Drop Chunk 2/3)</button>
+          <button class="seg-btn" onclick="retryStalledStream()">Close Buffer (close_pq_stream) &amp; Retry Same Leaf</button>
+        </div>
+      </div>
+      <div id="stallSimResult" class="tray" style="margin-top:10px; font-family:var(--mono); font-size:12px; color:var(--slate);">
+        Test partial multi-TX failure: because <code>used_leaf_bitmap</code> is burned only in <code>finalize_and_unlock</code> (never in <code>begin_pq_stream</code>), a dropped chunk never wastes an offline Paper QR leaf.
+      </div>
     </div>
   </div>
 
@@ -345,6 +355,24 @@
       } else {
         qrEl.innerHTML = `<span style="color:#0F172A; font-family:monospace; font-size:11px; text-align:center;">QR:${d.merkle_root_hex.slice(0,12)}</span>`;
       }
+    }
+
+    function simulateStalledStream() {
+      const box = document.getElementById("stallSimResult");
+      box.innerHTML = `
+        <div class="warn" style="font-weight:700;">STALLED AT CHUNK 2/3 · RPC TIMEOUT SIMULATED</div>
+        <div style="margin-top:4px; color:#E2E8F0;">Chunk 1/3 verified (next_chain_idx=26) · Chunk 2/3 dropped · <code>finalize_and_unlock</code> blocked (<code>IncompleteWotsStream</code>).</div>
+        <div style="margin-top:4px; color:#34D399;">Paper QR Leaf #0 status: <code>used_leaf_bitmap[0] &amp; 1 == 0</code> (UNBURNED · Safe to retry same leaf).</div>
+      `;
+    }
+
+    function retryStalledStream() {
+      const box = document.getElementById("stallSimResult");
+      box.innerHTML = `
+        <div class="ok" style="font-weight:700;">RENT RECLAIMED &amp; RETRIED ON SAME LEAF #0 (3/3 COMPLETE)</div>
+        <div style="margin-top:4px; color:#E2E8F0;">1) Called <code>close_pq_stream</code> → StreamBuffer PDA closed &amp; rent returned to relayer.</div>
+        <div style="margin-top:4px; color:#34D399;">2) Re-streamed Leaf #0 (Chunks 1→3) → Merkle root verified → <code>used_leaf_bitmap[0] |= 1</code> burned only on finalize.</div>
+      `;
     }
 
     loadPareto();
