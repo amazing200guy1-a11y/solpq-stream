@@ -14,6 +14,8 @@ from pydantic import BaseModel, Field
 
 from backend.rpc_scanner import compute_alt_vs_mtu_analysis, scan_solana_pubkey_exposure
 from backend.wots_engine import (
+    SAFE_CHUNK_BYTES,
+    SAFE_CHUNK_BYTES_V1,
     build_merkle_tree,
     derive_recovery_digest,
     encode_begin_pq_stream_ix,
@@ -83,11 +85,17 @@ async def health() -> dict[str, Any]:
 
 
 @app.get("/api/pareto/solve")
-async def pareto_solve(tree_height: int = 10, digest_bits: int = 256) -> dict[str, Any]:
+async def pareto_solve(tree_height: int = 10, digest_bits: int = 256, tx_format: str = "legacy_1232") -> dict[str, Any]:
     h = max(2, min(16, int(tree_height)))
     bits = 512 if int(digest_bits) == 512 else 256
-    out = solve_pareto_frontier(tree_height=h, digest_bits=bits)
-    out["extreme_256pq_preview"] = solve_pareto_frontier(tree_height=h, digest_bits=512)["optimal"]
+    chunk_bytes = SAFE_CHUNK_BYTES_V1 if tx_format == "tx_v1_4096" else SAFE_CHUNK_BYTES
+    out = solve_pareto_frontier(tree_height=h, digest_bits=bits, safe_chunk_bytes=chunk_bytes)
+    out["extreme_256pq_preview"] = solve_pareto_frontier(tree_height=h, digest_bits=512, safe_chunk_bytes=chunk_bytes)["optimal"]
+    out["tx_v1_4096_preview"] = {
+        "w16_standard_txs": solve_pareto_frontier(tree_height=h, digest_bits=256, safe_chunk_bytes=SAFE_CHUNK_BYTES_V1)["optimal"]["chunks_required"],
+        "w16_extreme_txs": solve_pareto_frontier(tree_height=h, digest_bits=512, safe_chunk_bytes=SAFE_CHUNK_BYTES_V1)["optimal"]["chunks_required"],
+        "slh_dsa_fips205_bytes": 7856,
+    }
     out["alt_comparison"] = compute_alt_vs_mtu_analysis(sig_bytes=out["optimal"]["sig_bytes"])
     return out
 

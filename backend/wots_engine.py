@@ -13,7 +13,9 @@ import struct
 from typing import Any
 
 SOLANA_MAX_PACKET_BYTES = 1232
+SOLANA_TX_V1_MAX_BYTES = 4096
 SAFE_CHUNK_BYTES = 900
+SAFE_CHUNK_BYTES_V1 = 3600
 MAX_TX_CU = 180_000
 SHA256_CU_COST = 85
 ANCHOR_OVERHEAD_CU = 12_000
@@ -32,6 +34,7 @@ def evaluate_pareto_candidate(
     w: int,
     tree_height: int = 10,
     digest_bits: int = 256,
+    safe_chunk_bytes: int = SAFE_CHUNK_BYTES,
     alpha_tx_weight: float = 100.0,
     beta_cu_weight: float = 0.001,
     gamma_byte_weight: float = 0.01,
@@ -41,7 +44,7 @@ def evaluate_pareto_candidate(
     total_chains = l1 + l2
     sig_bytes = node_bytes * (total_chains + tree_height)
 
-    max_chains_by_mtu = (SAFE_CHUNK_BYTES - 64) // node_bytes
+    max_chains_by_mtu = (safe_chunk_bytes - 64) // node_bytes
     worst_steps_per_chain = w - 1
     cu_cost = SHA256_CU_COST * 2 if digest_bits == 512 else SHA256_CU_COST
     cu_per_chain_worst = max(1, worst_steps_per_chain) * cu_cost
@@ -73,12 +76,19 @@ def evaluate_pareto_candidate(
         "avg_hash_ops": avg_total_hashes,
         "pareto_cost_j": round(pareto_cost_j, 4),
         "fits_solana_cu": worst_chunk_cu <= MAX_TX_CU,
-        "fits_solana_mtu": (chains_per_chunk * node_bytes + 64) <= SAFE_CHUNK_BYTES,
+        "fits_solana_mtu": (chains_per_chunk * node_bytes + 64) <= safe_chunk_bytes,
     }
 
 
-def solve_pareto_frontier(tree_height: int = 10, digest_bits: int = 256) -> dict[str, Any]:
-    candidates = [evaluate_pareto_candidate(w, tree_height, digest_bits=digest_bits) for w in (4, 16, 256)]
+def solve_pareto_frontier(
+    tree_height: int = 10,
+    digest_bits: int = 256,
+    safe_chunk_bytes: int = SAFE_CHUNK_BYTES,
+) -> dict[str, Any]:
+    candidates = [
+        evaluate_pareto_candidate(w, tree_height, digest_bits=digest_bits, safe_chunk_bytes=safe_chunk_bytes)
+        for w in (4, 16, 256)
+    ]
     optimal = min(candidates, key=lambda c: c["pareto_cost_j"])
     return {
         "optimal_w": optimal["w"],
@@ -86,8 +96,8 @@ def solve_pareto_frontier(tree_height: int = 10, digest_bits: int = 256) -> dict
         "tree_height": tree_height,
         "digest_bits": digest_bits,
         "grover_pq_security_bits": digest_bits // 2,
-        "solana_mtu_bytes": SOLANA_MAX_PACKET_BYTES,
-        "safe_chunk_bytes": SAFE_CHUNK_BYTES,
+        "solana_mtu_bytes": SOLANA_TX_V1_MAX_BYTES if safe_chunk_bytes == SAFE_CHUNK_BYTES_V1 else SOLANA_MAX_PACKET_BYTES,
+        "safe_chunk_bytes": safe_chunk_bytes,
         "candidates": candidates,
     }
 

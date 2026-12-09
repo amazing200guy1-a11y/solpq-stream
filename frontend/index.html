@@ -235,8 +235,9 @@
       }
       if (data.extreme_256pq_preview) {
         const ex = data.extreme_256pq_preview;
+        const v1 = data.tx_v1_4096_preview || {};
         document.getElementById("extremeBanner").textContent =
-          `100-YEAR EXTREME TIER (SHA-512 · 256-bit Grover Resistant): w*=${ex.w} scales to ${ex.sig_bytes}B across ${ex.chunks_required} sub-900B chunks (~${ex.worst_chunk_cu.toLocaleString()} CU/TX).`;
+          `100-YEAR EXTREME & TX v1 (4,096B): Legacy 1,232B uses ${ex.chunks_required} TXs for ${ex.sig_bytes}B (SHA-512) | Solana TX v1 (4,096B) compresses 2,464B -> ${v1.w16_standard_txs || 1} TX & 9,024B (vs FIPS 205 7,856B) -> ${v1.w16_extreme_txs || 3} TXs.`;
       }
     }
 

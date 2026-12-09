@@ -13,8 +13,8 @@ Keep a small daily spending limit (`0.25 SOL/day`) on your normal wallet for eve
 ## The Problem in 10 Seconds
 
 1. **Normal wallets are exposed:** Once you send a single transaction on Solana, your classical key is recorded on-chain forever. Future quantum computers can crack it.
-2. **Real quantum signatures don’t fit on Solana:** A real post-quantum signature is `2,464+ bytes`, while Solana blocks any transaction over `1,232 bytes` — so normal wallets can’t verify it in one step today.
-3. **SolPQ-Stream solves both today:** One button checks any wallet, prints a **Quantum Backup QR**, blocks oversized drains above your daily limit (or locks `0.00 SOL` in Bunker Mode), and streams your recovery signature across `3` small verified packets.
+2. **Real quantum signatures STILL exceed Solana’s limits:** Even after Solana’s **September 15, 2026 Transaction v1** upgrade raised the ceiling from `1,232 B` to `4,096 B`, NIST hash-based signatures like **FIPS 205 `SLH-DSA-128s` (`7,856 B`)** and **256-bit Grover-safe `WOTS+` (`9,024 B`)** still exceed `4,096 B` — while legacy `v0` wallets and RPCs still enforce `1,232 B` (`2,464 B` fails `v0`).
+3. **SolPQ-Stream solves BOTH limits today:** One button checks any wallet, prints a **Quantum Backup QR**, blocks oversized drains above your daily limit (or locks `0.00 SOL` in Bunker Mode), and dynamically adapts to **both** `1,232 B` legacy (`3 TXs`) and `4,096 B` Transaction v1 (`1 TX` for `2,464 B`, `3 TXs` for `9,024 B`).
 
 ---
 

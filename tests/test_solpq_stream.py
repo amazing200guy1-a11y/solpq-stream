@@ -176,3 +176,9 @@ def test_alt_vs_mtu_and_hybrid_cresco_guardrail() -> None:
     assert extreme["grover_pq_security_bits"] == 256
     assert extreme["optimal"]["fits_solana_mtu"] is True
     assert extreme["optimal"]["fits_solana_cu"] is True
+
+    # Transaction v1 (4,096B) mode: 2,464B collapses to 1 TX, 9,024B streams in 3 TXs
+    v1 = client.get("/api/pareto/solve?tree_height=10&tx_format=tx_v1_4096").json()
+    assert v1["solana_mtu_bytes"] == 4096
+    assert v1["tx_v1_4096_preview"]["w16_standard_txs"] == 1
+    assert v1["tx_v1_4096_preview"]["w16_extreme_txs"] == 3
